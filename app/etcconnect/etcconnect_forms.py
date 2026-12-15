@@ -15,10 +15,10 @@ class ETCForm(FlaskForm):
 
     choose_channel_address = SelectField('Choose Channel, Address or Cue',
         choices=[
+            ('go_button', 'Go Button'),
             ('channel', 'Channel'),
             ('address', 'Address'),
             ('cue', 'Cue'),
-            ('go_button', 'Go Button')
         ],
         render_kw={
             'data_role': 'mode',

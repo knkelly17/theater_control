@@ -109,11 +109,15 @@ class ETCConnectService:
         message = "/eos/"+ mode_code + "/" + target + "/"
 
         if mode == 'go_button':
-            message = f"/eos/key/{action}"
+
+            this_action = 'go_0'
             level = ""
             this_button = "Go Button"
             if action == 'stop':
                 this_button = "Back Button"
+                this_action = action
+                level = ""
+            message = f"/eos/key/{this_action}"
             return_text = f"{this_button} pushed"
             log.warning(message)
 
