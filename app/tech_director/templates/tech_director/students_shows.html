@@ -172,7 +172,7 @@
     pageTable = new Tabulator("#members-table", {
       data: [],
       dataLoader: false,
-      layout:"fitColumns",
+      resizableColumnFit:true,
       index:"index_id",
       tabEndNewRow: true,
       sortOrderReverse: true,
@@ -246,6 +246,7 @@
           field:"notes",
           editor:"input",
           formatter: "textarea",
+          resizable:true
         },
         {title:"Active", field:"status_id", hozAlign:"center",
           formatter:"tickCross",
