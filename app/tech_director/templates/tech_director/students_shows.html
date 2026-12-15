@@ -172,6 +172,7 @@
     pageTable = new Tabulator("#members-table", {
       data: [],
       dataLoader: false,
+      //layout:"fitDataTable",
       resizableColumnFit:true,
       index:"index_id",
       tabEndNewRow: true,
@@ -246,6 +247,8 @@
           field:"notes",
           editor:"input",
           formatter: "textarea",
+          resizable:true,
+          maxWidth: 300
         },
         {title:"Active", field:"status_id", hozAlign:"center",
           formatter:"tickCross",
@@ -258,8 +261,6 @@
             cell.setValue(!cell.getValue());
           },
         },
-        {title:"Parents' Name(s)", field:"parent_name", editor:"input"},
-        {title:"Parent's Email", field:"parent_email", editor:"input"},
         {
           title: "First Name", 
           field: "first_name", 
