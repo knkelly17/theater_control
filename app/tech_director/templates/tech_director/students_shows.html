@@ -172,7 +172,7 @@
     pageTable = new Tabulator("#members-table", {
       data: [],
       dataLoader: false,
-      layout:"fitDataTable",
+      layout:"fitColumns",
       index:"index_id",
       tabEndNewRow: true,
       sortOrderReverse: true,
@@ -241,7 +241,12 @@
          headerFilter:"input"
         },
         {title:"Email", field:"email", width:300, editor:"input"},
-        {title:"Notes", field:"notes", editor:"input"},
+        {
+          title:"Notes",
+          field:"notes",
+          editor:"input",
+          formatter: "textarea",
+        },
         {title:"Active", field:"status_id", hozAlign:"center",
           formatter:"tickCross",
           formatterParams: {
