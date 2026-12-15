@@ -296,6 +296,7 @@ selectShowDropdown.addEventListener('change', async (event) => {
     pageTable.setData([]);
     return;
   }
+  sessionStorage.setItem('activeShowId', show_id);
   const teamLabels = await TechDirectorActions.getTeamLabels()
   await InitializePageTable(teamLabels)
   await loadCurrentShow(show_id);
