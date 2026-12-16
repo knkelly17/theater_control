@@ -57,7 +57,7 @@ class ShowRepository:
         "teams.name as teamName, assignments_show.team_id, " \
         "students.graduation_year, assignments_show.notes, students.email, " \
         "assignments_show.role_description, assignments_show.status_id, " \
-        "students.parent_name, students.parent_email"
+        "students.parent_name, students.parent_email, assignments_show.show_id"
 
         return query_db (
                 fields,

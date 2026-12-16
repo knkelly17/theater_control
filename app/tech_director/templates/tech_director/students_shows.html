@@ -17,8 +17,10 @@
     {{ form.show_id }}
     <div class="w3-row"><div class="w3-col m6 l4">&nbsp;</div></div>
     <div class="w3-margin-bottom manage-show" style="display:block">
-      {{ form.add_member() }}
-      {{ form.add_new_member() }}
+      {{ form.add_new_member() }} 
+      <p></p>
+      {{ form.add_record() }}
+      {{ form.cancel_add() }}
     </div>
     <div class="w3-row"><div class="w3-col m6 l4">&nbsp;</div></div>
     <div class="pageErrorField w3-text-red"></div>
@@ -122,12 +124,15 @@
 
 <script>
 
+
   document.addEventListener("DOMContentLoaded", async () => {
     const show_id = sessionStorage.getItem("activeShowId");
+    const { namesById, nameOptions } = await getStudentNames();
     if (show_id) {
       selectShowDropdown.value = show_id;
+      const newRowData = { show_id: show_id }
       const teamLabels = await TechDirectorActions.getTeamLabels()
-      await InitializePageTable(teamLabels)
+      await InitializePageTable(teamLabels, namesById, nameOptions, newRowData)
       await loadCurrentShow(show_id);
     }
   });
@@ -164,7 +169,9 @@
 
   let pageTable = []
 
-  function InitializePageTable  (teamLabels) {
+  function InitializePageTable  (teamLabels, namesById, nameOptions, newRowData) {
+    const cancelAddButton = document.getElementById("cancel_add");
+    const addRecordButton = document.getElementById("add_record");
     const initialSort = [
       { column: "graduation_year", dir: "asc" },
       { column: "full_name", dir: "asc" }
@@ -180,10 +187,40 @@
       initialSort: initialSort,
       columns:[ //Define Table Columns
         {
+          title:"Student", 
+          field:"student_id",
+          formatter: (cell) => namesById[String(cell.getValue())] ?? "",
+          headerFilter: "input",
+          sorter: (a, b, aRow, bRow) => {
+            const nameA = namesById[String(aRow.getData().student_id)] ?? "";
+            const nameB = namesById[String(bRow.getData().student_id)] ?? "";
+            return nameA.localeCompare(nameB);
+          },
+          headerFilterFunc: function (headerValue, rowValue) {
+            const displayedName = namesById[String(rowValue)] ?? "";
+            return displayedName
+              .toLowerCase()
+              .includes(headerValue.toLowerCase());
+          },
+          editor: "list", // Inline select menu
+          editorParams:{
+            values: nameOptions, // Grabs the loaded names array
+            autocomplete: true,
+            listOnEmpty: true,
+            clearable: true,
+          },
+        },
+        {
           title:"Student Name",
           field:"full_name",
           headerFilter:"input",
-          editable:false
+          visible:false
+        },
+        {
+          title:"Show ID",
+          field:"show_id",
+          visible:false
+
         },
         {title: "Graduation Year", 
           field: "graduation_year", 
@@ -276,14 +313,15 @@
 
     PageSetup.setupManageRecordChanges({
         table: pageTable,
-        addButton: null,
-        cancelButton: null,
+        addButton: addRecordButton,
+        cancelButton: cancelAddButton,
         errorField: pageErrorField,
-        createEndpoint: null,
+        createEndpoint: "/tech_director/api/assign_student_show/existing/",
         updateTargets,
         fieldEntities,
-        requiredFields: [],
-        excludedFields: ['class']
+        requiredFields: ['student_id', 'show_id'],
+        excludedFields: ['index_id','class'],
+        newRowData
       });
   }
 
@@ -302,9 +340,12 @@ selectShowDropdown.addEventListener('change', async (event) => {
     pageTable.setData([]);
     return;
   }
+
   sessionStorage.setItem('activeShowId', show_id);
+  const { namesById, nameOptions } = await getStudentNames();
   const teamLabels = await TechDirectorActions.getTeamLabels()
-  await InitializePageTable(teamLabels)
+  const newRowData = { show_id: show_id }
+  await InitializePageTable(teamLabels, namesById, nameOptions, newRowData)
   await loadCurrentShow(show_id);
 });
 
@@ -338,6 +379,27 @@ submitMemberButtons.forEach(button => {
     )
   });
 });
+
+async function getStudentNames() {
+  const rows = await TabulatorActions.getData(
+    "/tech_director/api/list_student_names"
+  );
+
+  const namesById = Object.fromEntries(
+    rows.map((student) => [
+      String(student.index_id),
+      student.full_name
+    ])
+  );
+
+  let nameOptions = rows.map((student) => ({
+    label: student.full_name,
+    value: String(student.index_id)
+  }));
+
+
+  return { namesById, nameOptions };
+}
 
 
 </script>

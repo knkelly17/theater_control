@@ -277,6 +277,7 @@ const PageSetup = {
         requiredFields,
         excludedFields,
         nullableFields = [],
+        newRowData = {}
     }) {
         function setAddingState(isAdding) {
             addButton?.classList.toggle("w3-hide", isAdding);
@@ -349,7 +350,7 @@ const PageSetup = {
         });
 
         addButton?.addEventListener("click", () => {
-            table.addRow({}, true).then((row) => {
+            table.addRow(newRowData, true).then((row) => {
                 pendingNewRow = row;
                 setAddingState(true); // New row is being edited
                 row.select()
