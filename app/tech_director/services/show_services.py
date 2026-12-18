@@ -38,6 +38,11 @@ class ShowService:
         return ShowRepository.list_show_members(show_id)
 
     @staticmethod
+    def list_channel_mic_assignments(show_id):
+        '''Fetches the list of actor mics/channels for a show'''
+        return ShowRepository.list_channel_mic_assignments(show_id)
+
+    @staticmethod
     def list_show_names_options(status):
         '''Generate a list of active students for a dropdown'''
         show_list =  ShowRepository.list_all(
@@ -67,3 +72,19 @@ class ShowService:
         student_details = StudentRepository.get_student_details(student_id)
         student_details[0]['index_id'] = new_assignment_id
         return student_details[0]
+
+    @staticmethod
+    def assign_channel_mic_show(data):
+        '''Assign Channel/Mic to Student/Show'''
+        if 'field' in data and 'value' in data:
+            row_result = ShowRepository.fetch_mic_channel_row(data['index_id'])
+            field = data['field']
+            update_data = {
+                field:data['value'],
+                'index_id':data['index_id'],
+                'student_id':row_result['student_id'],
+                'show_id': row_result['show_id']
+            }
+        else:
+            update_data = data
+        return ShowRepository.assign_channel_mic_show(update_data)

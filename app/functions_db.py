@@ -102,45 +102,12 @@ def upsert_db(table_name, data_values, update_fields, id_field="index_id"):
         ON DUPLICATE KEY UPDATE
             {update_string}
     """
+    log.warning(query)
+    log.warning(data_values)
 
     with get_db() as db:
         cursor = db.cursor(dictionary=True)
         cursor.execute(query, tuple(data_values.values()))
-        db.commit()
-        return cursor.lastrowid
-
-def upsert_db_og(table_name, data_values, update_fields, id_field="index_id"):
-    '''Insert a row or update designated fields when a unique key conflicts.'''
-    data_values['sessionid'] = current_user.sessionid
-
-    field_list = []
-    values_list = []
-    params = []
-
-    for field, value in data_values.items():
-        field_list.append(field)
-        values_list.append("%s")
-        params.append(value)
-
-    field_string = ", ".join(field_list)
-    values_string = ", ".join(values_list)
-    update_list = [f"{id_field} = LAST_INSERT_ID({id_field})"]
-    update_list.extend(
-        f"{field} = VALUES({field})"
-        for field in update_fields
-    )
-    update_string = ", ".join(update_list)
-
-    query = f"""
-        INSERT INTO {table_name} ({field_string})
-        VALUES ({values_string})
-        ON DUPLICATE KEY UPDATE
-            {update_string}
-    """
-
-    with get_db() as db:
-        cursor = db.cursor(dictionary=True)
-        cursor.execute(query, params)
         db.commit()
         return cursor.lastrowid
 
@@ -176,8 +143,25 @@ def query_db(
     with get_db() as db:
         cursor = db.cursor(dictionary=True)
 
-        query = f"SELECT {field_list} FROM {table}"
+        from_table = table
         params = []
+
+        if isinstance(table, dict):
+            from_table = f"(SELECT {table['field_list']} FROM {table['table']}"
+            if "joins" in table:
+                for join in table['joins']:
+                    from_table += f"{join}"
+            if "where_object" in table and table['where_object'].get("conditions"):
+                sub_where_clause, sub_where_params = build_where_clause(table['where_object'])
+                from_table += sub_where_clause
+                params.extend(sub_where_params)
+            if "order" in table:
+                from_table += f" ORDER BY {table['order']}"
+            from_table += " )"
+            if "result_alias" in table:
+                from_table += f" AS {table['result_alias']}"
+
+        query = f"SELECT {field_list} FROM {from_table}"
 
         if joins:
             for join in joins:

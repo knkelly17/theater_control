@@ -3,6 +3,7 @@ import logging
 from app.functions_db import (
     insert_db,
     update_db,
+    upsert_db,
     query_db,
     check_row_exists
 )
@@ -66,6 +67,100 @@ class ShowRepository:
                 "full_name ASC",
                 joins
             )
+
+    @staticmethod
+    def list_channel_mic_assignments(show_id):
+        '''Fetches students with mic and channel assignments for a show'''
+
+        sub_query = {
+            "field_list": "DISTINCT a.show_id, a.student_id",
+            "where_object": {
+                "connector": "AND",
+                "conditions": [
+                    {
+                        "column": "a.show_id",
+                        "operator": "=",
+                        "value": show_id
+                    },
+                    {
+                        "column": "t.name",
+                        "operator": "=",
+                        "value": "Cast"
+                    },
+                ],
+            },
+            "joins": [
+                "JOIN teams AS t ON a.team_id = t.index_id"
+            ],
+            "table": "assignments_show AS a ",
+            "result_alias": "c"
+
+        }
+
+
+        where_object = {}
+
+        joins = [
+            "JOIN students AS s ON c.student_id = s.index_id",
+            "LEFT JOIN assignments_channel_mic AS acm ON c.student_id = acm.student_id " \
+                "AND c.show_id = acm.show_id"
+        ]
+
+        fields = "acm.index_id, c.student_id, c.show_id, " \
+            "CONCAT(s.first_name, ' ', s.last_name) AS full_name, " \
+            "acm.channel, acm.mic, acm.notes"
+
+        return query_db (
+                fields,
+                sub_query,
+                where_object,
+                "full_name ASC",
+                joins
+            )
+
+    @staticmethod
+    def fetch_mic_channel_row(index_id):
+        '''Get existing channel mic assigment'''
+
+        fields = "student_id, show_id"
+        table = "assignments_channel_mic"
+
+        where_object = {
+            "conditions": [
+                {
+                    "column": "index_id",
+                    "operator": "=",
+                    "value": index_id
+                },
+            ],
+        }
+
+        joins = []
+        order = ''
+
+        query_result = query_db (
+            fields,
+            table,
+            where_object,
+            order,
+            joins
+        )
+        return query_result[0]
+
+
+    @staticmethod
+    def assign_channel_mic_show(data):
+        '''Assign channel/mic for a student/show'''
+        table_name = "assignments_channel_mic"
+
+        update_fields = [*data]
+
+        return upsert_db(
+            table_name,
+            data,
+            update_fields,
+            'index_id'
+        )
 
     @staticmethod
     def list_all(status):

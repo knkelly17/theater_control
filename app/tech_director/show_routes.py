@@ -154,3 +154,68 @@ def assign_student_show(state):
         return jsonify({
             "message": "System Error.  Contact Administrator."
         }), 400
+
+# CHANNEL/MIC ASSIGNMENTS
+
+@tech_director_bp.route('/channel_mics', methods=['GET'])
+@login_required
+@group_required("tech_director_admin")
+def channel_mic_assignments():
+    """List Channel/Mic Assignment"""
+    form = TechDirectorForm()
+    active = "active"
+    exclude = None
+    form.show_id.choices = ShowService.list_show_names_options(active)
+    form.student_id.choices = StudentService.get_students_active_names_options(exclude)
+    return render_template(
+        'tech_director/channel_assign.html', 
+        site_name=get_setting('name'),
+        form=form,
+        version=ver,
+        main_menu='tech_director',
+        base='shows',
+        sub_base='channel_mic_assignments',
+        assignment_group='show',
+    )
+
+@tech_director_bp.route(
+        '/api/list_channel_mic_assignments/<int:show_id>',
+        methods=['GET']
+    )
+@login_required
+@group_required("tech_director_admin")
+def get_channel_mic_assignments(show_id):
+    '''Fetches the list of students channel and mic assignments it as JSON.'''
+    channels_mics =  ShowService.list_channel_mic_assignments(show_id)
+    return jsonify(channels_mics)
+
+@tech_director_bp.route(
+        '/api/assign_channel_mic_show/',
+        methods=['POST', 'PUT']
+    )
+@login_required
+@group_required("tech_director_admin")
+def assign_channel_mic_show():
+    '''Assign channel/mic to a student/show.'''
+
+    try:
+        assign_response = ShowService.assign_channel_mic_show(
+            request.get_json(),
+        )
+        return jsonify(assign_response)
+    except IntegrityError as error:
+        if error.errno == errorcode.ER_DUP_ENTRY:
+            # this contains the actual message: error.msg
+            message = "Error completing task.  Contact Administrator."
+            return jsonify({
+                "message": message
+            }), 409
+        log.exception("Database integrity error while creating student")
+        return jsonify({
+            "message": "The data could not be saved."
+        }), 500
+    except ValueError as exc:
+        log.error("Invalid update: %s", exc)
+        return jsonify({
+            "message": "System Error.  Contact Administrator."
+        }), 400

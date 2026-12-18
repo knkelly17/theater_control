@@ -350,7 +350,7 @@ const PageSetup = {
         });
 
         addButton?.addEventListener("click", () => {
-            table.addRow(newRowData, true).then((row) => {
+            table.addRow({...newRowData}, true).then((row) => {
                 pendingNewRow = row;
                 setAddingState(true); // New row is being edited
                 row.select()

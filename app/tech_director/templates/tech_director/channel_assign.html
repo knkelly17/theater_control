@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <!-- h1>Enter Channel Number to set Full or Out</h1 -->
+
+{% include 'tech_director/tech_director_menu.html' %}
+
+<!-- Page Content -->
+<div class="w3-main" style="margin-left:200px">
+  <button class="w3-button w3-xlarge w3-hide-large" onclick="w3_open()">&#9776;</button>
+  <div class="w3-container">
+    <h1>
+      Channel/Mic Assignments
+    </h1>
+    {{ form.show_id }}
+    <div class="w3-row"><div class="w3-col m6 l4">&nbsp;</div></div>
+    <div class="pageErrorField w3-text-red"></div>
+    <div id="channel-mic-table"></div>
+  </div>
+</div>
+
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded", async () => {
+    const show_id = sessionStorage.getItem("activeShowId");
+    if (show_id) {
+      selectShowDropdown.value = show_id;
+      const newRowData = { show_id: show_id }
+      await InitializePageTable(newRowData)
+      await loadCurrentShow(show_id);
+    }
+
+});
+
+const errorField = document.querySelector(".pageErrorField")
+
+const updateTarget = {
+    endpoint: "/tech_director/api/assign_channel_mic_show/",
+    idField: "index_id",
+  };
+
+let pageTable = []
+
+function InitializePageTable  (newRowData) {
+
+  const initialSort = [
+    { column: "channel", dir: "asc" },
+    { column: "full_name", dir: "asc" }
+  ];
+
+  pageTable = new Tabulator("#channel-mic-table", {
+    data: [],
+    dataLoader: false,
+    layout:"fitDataTable",
+    resizableColumnFit:true,
+    index:"index_id",
+    tabEndNewRow: true,
+    sortOrderReverse: true,
+    initialSort: initialSort,
+    columns: [
+      {
+        title: "Student Name", 
+        field: "full_name", 
+        width: 200,  
+      },
+      {
+        title: "Channel Number",
+        field: "channel",
+        editor: "input",
+        sorter: "number"
+      },
+      {
+        title: "Mic Number",
+        field: "mic",
+        editor: "input",
+        sorter: "number"
+      },
+      {
+        title: "Notes",
+        field: "notes",
+        editor: "input" // Standard text input box when clicked
+      },
+      {
+        title: "Show ID", 
+        field: "show_id", 
+        visible: false
+      },
+      {
+        title: "Student ID", 
+        field: "student_id",
+        visible:false
+      },
+      {
+        title: "Index ID", 
+        field: "index_id", 
+        visible: false
+      }
+    ],
+  });
+
+  PageSetup.setupManageRecordChanges({
+      table: pageTable,
+      errorField,
+      createEndpoint: "/tech_director/api/assign_channel_mic_show/",
+      updateTarget,
+      requiredFields: ['student_id', 'show_id'],
+      excludedFields: ['full_name'],
+      newRowData
+    });
+}
+
+const selectShowDropdown = document.querySelector('.pick_show_fields');
+
+selectShowDropdown.addEventListener('change', async (event) => {
+  const show_id = event.target.value;
+  if (!show_id) {
+    sessionStorage.removeItem("activeShowId");
+    pageTable.setData([]);
+    return;
+  }
+
+  sessionStorage.setItem('activeShowId', show_id);
+  const newRowData = { show_id: show_id }
+  await InitializePageTable(newRowData)
+  await loadCurrentShow(show_id);
+});
+
+async function loadCurrentShow(show_id) {
+  const dataUrl = `/tech_director/api/list_channel_mic_assignments/${show_id}`;
+  const rows = await TabulatorActions.getData(dataUrl);
+  pageTable.setData(rows);
+}
+
+
+</script>
+
+<script src="{{ url_for('tech_director.static', filename='js/tech_director.js') }}?v={{ version }}"></script>
+
+
+
+{% endblock %}
