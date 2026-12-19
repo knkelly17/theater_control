@@ -102,8 +102,6 @@ def upsert_db(table_name, data_values, update_fields, id_field="index_id"):
         ON DUPLICATE KEY UPDATE
             {update_string}
     """
-    log.warning(query)
-    log.warning(data_values)
 
     with get_db() as db:
         cursor = db.cursor(dictionary=True)
