@@ -126,6 +126,7 @@ class ShowRepository:
         table = "assignments_channel_mic"
 
         where_object = {
+            "connector": "AND",
             "conditions": [
                 {
                     "column": "index_id",
@@ -147,6 +148,70 @@ class ShowRepository:
         )
         return query_result[0]
 
+    @staticmethod
+    def get_cast_sheet_id(show_id):
+        '''Get Google Sheet ID for a show'''
+        fields = "cast_mic_sheet"
+        table = "shows"
+        where_object = {
+            "conditions": [
+                {
+                    "column": "index_id",
+                    "operator": "=",
+                    "value": show_id
+                }
+            ]
+        }
+        joins = []
+        order = ""
+        return query_db (
+                    fields,
+                    table,
+                    where_object,
+                    order,
+                    joins
+                )
+
+    @staticmethod
+    def get_cast_sheet(show_id):
+        '''Get Data to populate a cast sheet'''
+
+        fields = "s.index_id AS student_id, " \
+            "CONCAT(s.first_name, ' ', s.last_name) AS full_name, s.graduation_year, " \
+            "a.role_description, acm.channel, acm.mic"
+
+        table = "assignments_show AS a"
+
+        where_object = {
+            "conditions": [
+                {
+                    "column": "a.show_id",
+                    "operator": "=",
+                    "value": show_id
+                },
+                {
+                    "column": "t.name",
+                    "operator": "=",
+                    "value": 'Cast'
+                },
+            ],
+        }
+        joins = [
+            "LEFT JOIN students AS s ON s.index_id = a.student_id",
+            "LEFT JOIN assignments_channel_mic AS acm ON a.student_id = acm.student_id "
+                "AND a.show_id = acm.show_id",
+            "JOIN teams AS t ON a.team_id = t.index_id"
+        ]
+
+        order = "acm.channel ASC"
+
+        return query_db (
+            fields,
+            table,
+            where_object,
+            order,
+            joins
+        )
 
     @staticmethod
     def assign_channel_mic_show(data):
@@ -159,7 +224,6 @@ class ShowRepository:
             table_name,
             data,
             update_fields,
-            'index_id'
         )
 
     @staticmethod
@@ -170,7 +234,7 @@ class ShowRepository:
         fields = "shows.index_id as index_id, " \
             "shows.name, " \
             "DATE_FORMAT(opening_date, '%Y-%m-%d') as opening_date, " \
-            "shows.status_id"
+            "shows.status_id, shows.cast_mic_sheet"
         sort = "shows.opening_date ASC"
 
         where_object = None

@@ -81,3 +81,13 @@ def get_current_academic_year_start():
 def check_if_current_student(graduation_year):
     '''Check if student is still active'''
     return graduation_year >= get_current_academic_year_start() + 1
+
+def get_high_shool_year(graduation_year):
+    '''Get the current grade (9-12) based on grad year'''
+    today = datetime.now()
+    next_year = 0
+
+    if today.month >= 7:
+        next_year = 1
+
+    return next_year + 12 - graduation_year + today.year

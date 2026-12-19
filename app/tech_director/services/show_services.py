@@ -1,12 +1,22 @@
 '''Serices for processing Show Items'''
 import logging
 
+from app.google_drive_user import (
+    get_credentials,
+    clear_range,
+    write_range
+)
+
 from app.tech_director.repositories.show_repositories import (
     ShowRepository
 )
 
 from app.tech_director.repositories.student_repositories import (
     StudentRepository
+)
+
+from app.functions import (
+    get_high_shool_year
 )
 
 log = logging.getLogger(__name__)
@@ -88,3 +98,75 @@ class ShowService:
         else:
             update_data = data
         return ShowRepository.assign_channel_mic_show(update_data)
+
+    @staticmethod
+    def get_cast_sheet(show_id):
+        '''Get cast list for cast sheet'''
+
+        sheet_id_row = ShowRepository.get_cast_sheet_id(show_id)
+        sheet_id = sheet_id_row[0]['cast_mic_sheet']
+
+        rows = ShowRepository.get_cast_sheet(show_id)
+
+        data = {}
+
+        for row in rows:
+            student_id = row['student_id']
+
+            if student_id not in data:
+                data[student_id] = {
+                    'student_id': student_id,
+                    'full_name': row['full_name'],
+                    'graduation_year': row['graduation_year'],
+                    'channel': row['channel'],
+                    'mic': row['mic'],
+                    'roles': []
+                }
+
+            if row['role_description']:
+                data[student_id]['roles'].append(
+                    row['role_description']
+                )
+
+        data = [
+            {**student, 'roles': ','.join(student['roles'])}
+            for student in data.values()
+        ]
+        results = {
+            'data':data,
+            'sheet_id':sheet_id
+        }
+
+        return results
+
+    @staticmethod
+    def update_google_sheet(show_id):
+        '''Update Google Sheet for '''
+        result = ShowService.get_cast_sheet(show_id['show_id'])
+        sheet_id = result['sheet_id']
+
+        table_data = [[
+            'Channel Number',
+            'Mic Number',
+            'Actor Name',
+            'Role(s)'
+        ]]
+
+        for row in result['data']:
+            formatted_roles = row['roles'].replace(",","\n")
+            grade_display = get_high_shool_year(row['graduation_year'])
+            name_display = f"{row['full_name']} ({grade_display})"
+            table_data.append([row['channel'], row['mic'], name_display, formatted_roles])
+
+        range_name = "Cast and Characters"
+
+        creds = get_credentials()
+        clear_response = clear_range(creds, sheet_id, range_name)
+        write_response = write_range(creds, sheet_id, range_name, table_data)
+
+        response = {
+            'clear_response':clear_response,
+            'write_response':write_response
+        }
+
+        return response

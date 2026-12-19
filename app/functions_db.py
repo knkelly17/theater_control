@@ -79,7 +79,7 @@ def insert_db(table_name, data_values):
         db.commit()
         return cursor.lastrowid
 
-def upsert_db(table_name, data_values, update_fields, id_field="index_id"):
+def upsert_db(table_name, data_values, update_fields):
     '''Insert a row or update designated fields when a unique key conflicts.'''
     data_values = {
         **data_values,
@@ -89,16 +89,17 @@ def upsert_db(table_name, data_values, update_fields, id_field="index_id"):
     field_string = ", ".join(data_values)
     values_string = ", ".join(["%s"] * len(data_values))
     update_string = ", ".join(
-        [f"{id_field} = LAST_INSERT_ID({id_field})"]
-        + [
-            f"{field} = VALUES({field})"
+        #[f"{id_field} = LAST_INSERT_ID({id_field})"]
+        #+
+        [
+            f"{field} = new.{field}"
             for field in update_fields
         ]
     )
 
     query = f"""
         INSERT INTO {table_name} ({field_string})
-        VALUES ({values_string})
+        VALUES ({values_string}) AS new
         ON DUPLICATE KEY UPDATE
             {update_string}
     """

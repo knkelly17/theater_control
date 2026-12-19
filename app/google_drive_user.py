@@ -24,24 +24,24 @@ def get_target_width(range_string: str) -> int:
     # 1. Strip the sheet name if it exists
     if "!" in range_string:
         range_string = range_string.split("!")[-1]
-        
+
     # 2. Split into start and end coordinates (e.g., ['A1', 'K'])
     parts = range_string.split(":")
     start_cell = parts[0]
     # Handle single cell ranges (e.g., "A1") safely by matching start and end
     end_cell = parts[1] if len(parts) > 1 else start_cell
-    
+
     # 3. Strip out numbers and spaces, leaving only uppercase column letters
     start_col = re.sub(r"[^A-Za-z]", "", start_cell).upper()
     end_col = re.sub(r"[^A-Za-z]", "", end_cell).upper()
-    
+
     # 4. Helper to convert column letters to a 1-based numerical index (Base-26)
     def col_to_num(col: str) -> int:
         num = 0
         for char in col:
             num = num * 26 + (ord(char) - ord('A') + 1)
         return num
-    
+
     # 5. Calculate width
     return col_to_num(end_col) - col_to_num(start_col) + 1
 
@@ -94,38 +94,17 @@ def get_credentials():
     return credentials
 
 
-def clear_sheet(creds, spreadsheet_id, worksheet_id):
-    """Clear a google sheet (leave formatting)"""
-
-    service = build("sheets", "v4", credentials=creds)
-
-    requests = [{
-        'updateCells': {
-            'range': {
-                'sheetId': worksheet_id
-            },
-            'fields': 'userEnteredValue'
-        }
-    }]
-
-    body = {
-        'requests': requests
-    }
-    response = service.spreadsheets().batchUpdate(spreadsheetId=spreadsheet_id, body=body).execute()  # pylint: disable=maybe-no-member
-
-    return response
-
-
 def clear_range(creds, spreadsheet_id, range_name):
     """Clear a range in a Google sheet (leave formatting)"""
 
-    service = build("sheets", "v4", credentials=creds)
+    service = build("sheets", "v4", credentials=creds, cache_discovery=False)
 
-    body = {}
-
-    result = service.spreadsheets().values().clear(  # pylint: disable=maybe-no-member
-        spreadsheetId=spreadsheet_id, range=range_name, body=body
+    result = service.spreadsheets().values().clear(
+        spreadsheetId=spreadsheet_id,
+        range=range_name,
+        body={}
     ).execute()
+
 
     return result
 
@@ -225,7 +204,7 @@ def update_sheetv2(creds, spreadsheet_id, worksheet_id):
 def write_range(creds, spreadsheet_id, range_name, values):
     ''' Write to a range in a spreadsheet'''
 
-    service = build("sheets", "v4", credentials=creds)
+    service = build("sheets", "v4", credentials=creds, cache_discovery=False)
 
     body = {
         'values': values
@@ -299,7 +278,7 @@ def gas_list_all_students(creds, state):
     # Target script project ID and the target function name
     script_id = 'AKfycbwH8oRUMBJpHiAhICBnwOxatQz_72wI_VtcRScnBjI'
     #script_id = 'AKfycbztWqVHwHihe5_L4_ZQdDKGVVzNQPNbLzOX7OO1F1Updzzc_pUnvJ7ebrRfGBqfbSZl'
-    
+
     request = {
         'function': this_function,  # Name of JS function to run
     }
@@ -320,7 +299,7 @@ def run_gas_api (creds, show_id):
     request = {
         'function': 'getAllStudents',  # Name of JS function to run
         #
-        #'parameters': [show_id]        # Parameters passed to it
+        'parameters': [show_id]        # Parameters passed to it
     }
 
     try:
@@ -336,7 +315,7 @@ def read_sheet(creds, spreadsheet_id, range_name):
 
     target_width = get_target_width(range_name)
 
-    service = build("sheets", "v4", credentials=creds)
+    service = build("sheets", "v4", credentials=creds, cache_discovery=False)
 
     result = (
         service.

@@ -219,7 +219,6 @@ class SkillsRepository:
             table_name,
             update_data,
             update_fields,
-            'index_id'
         )
 
 

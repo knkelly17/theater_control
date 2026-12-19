@@ -219,3 +219,41 @@ def assign_channel_mic_show():
         return jsonify({
             "message": "System Error.  Contact Administrator."
         }), 400
+
+@tech_director_bp.route('/cast_sheet', methods=['GET'])
+@login_required
+@group_required("tech_director_admin")
+def cast_sheet():
+    """Show Cast Sheet"""
+    form = TechDirectorForm()
+    active = "active"
+    form.show_id.choices = ShowService.list_show_names_options(active)
+    return render_template(
+        'tech_director/cast_sheet.html', 
+        site_name=get_setting('name'),
+        form=form,
+        version=ver,
+        main_menu='tech_director',
+        base='shows',
+        sub_base='cast_sheet',
+        assignment_group='show',
+    )
+
+@tech_director_bp.route(
+        '/api/get_cast_sheet/<int:show_id>',
+        methods=['GET']
+    )
+@login_required
+@group_required("tech_director_admin")
+def get_cast_sheet(show_id):
+    '''Fetches the list of students channel and mic assignments it as JSON.'''
+    channels_mics =  ShowService.get_cast_sheet(show_id)
+    return jsonify(channels_mics)
+
+@tech_director_bp.route('/api/update_google_sheet', methods=['POST'])
+@login_required
+@group_required("tech_director_admin")
+def update_google_sheet():
+    '''Update google cast sheet'''
+    update_response =  ShowService.update_google_sheet(request.get_json())
+    return jsonify(update_response)
