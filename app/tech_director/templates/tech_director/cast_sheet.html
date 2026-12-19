@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <!-- h1>Enter Channel Number to set Full or Out</h1 -->
+
+{% include 'tech_director/tech_director_menu.html' %}
+
+<!-- Page Content -->
+<div class="w3-main" style="margin-left:200px">
+  <button class="w3-button w3-xlarge w3-hide-large" onclick="w3_open()">&#9776;</button>
+  <div class="w3-container">
+    <h1>
+      Cast Sheet
+    </h1>
+    {{ form.show_id }}
+    <div class="w3-row"><div class="w3-col m6 l4">&nbsp;</div></div>
+    <div class="pageErrorField w3-text-red"></div>
+    <div class="w3-row">
+      <div class="w3-margin-bottom" id="updateGoogleSection" style="display:none">
+          <button id="submitUpdate" class="w3-button w3-blue w3-round w3-hover-aqua w3-small">
+              <i class="fa fa-plus"></i> + Update People and Mics Sheet
+          </button>
+          <a id="sheetLink" href="">Go To People and Mics Sheet</a>
+          <div class="w3-row"><div class="w3-col m6 l4">&nbsp;</div></div>
+          <div id="alert-info" class="w3-pale-red" style="display:none">Update Sheet Status</div>
+      </div>
+    </div>
+    <div id="cast-table"></div>
+  </div>
+</div>
+
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded", async () => {
+    const show_id = sessionStorage.getItem("activeShowId");
+    if (show_id) {
+      selectShowDropdown.value = show_id;
+      const newRowData = { show_id: show_id }
+      await InitializePageTable(newRowData)
+      await loadCurrentShow(show_id);
+    }
+
+});
+
+const errorField = document.querySelector(".pageErrorField")
+const updateGoogleSection = document.getElementById('updateGoogleSection')
+
+const updateTarget = {
+    endpoint: "/tech_director/api/assign_channel_mic_show/",
+    idField: "index_id",
+  };
+
+let pageTable = []
+
+function InitializePageTable  (newRowData) {
+
+  const initialSort = [
+    { column: "channel", dir: "asc" },
+    { column: "full_name", dir: "asc" }
+  ];
+
+  pageTable = new Tabulator("#cast-table", {
+    data: [],
+    dataLoader: false,
+    layout:"fitDataTable",
+    resizableColumnFit:true,
+    index:"channel",
+    tabEndNewRow: true,
+    sortOrderReverse: true,
+    initialSort: initialSort,
+    columns: [
+      {
+        title: "Channel Number", 
+        field: "channel",
+        sorter: "number"
+      },
+      {
+        title: "Mic Number", 
+        field: "mic",
+        sorter: "number"
+      },
+      {
+        title: "Actor Name", 
+        field: "full_name", // Name of the new combined field
+      },
+      {
+        title:"Grade", 
+        field:"graduation_year",
+        mutator: function(value, data) {
+            return getHighSchoolClass(data.graduation_year);
+          },
+      },
+      {
+        title: "Role(s)", 
+        field: "roles",
+        formatter: function(cell, formatterParams, onRendered) {
+            // Split the string at the comma and join with HTML line breaks
+            var data = cell.getValue();
+            if(data) {
+                return data.split(',').join('<br/>');
+            }
+            return "";
+        }
+        
+      },
+    ],
+  });
+}
+
+const selectShowDropdown = document.querySelector('.pick_show_fields');
+
+selectShowDropdown.addEventListener('change', async (event) => {
+  const show_id = event.target.value;
+  if (!show_id) {
+    sessionStorage.removeItem("activeShowId");
+    pageTable.setData([]);
+    return;
+  }
+
+  sessionStorage.setItem('activeShowId', show_id);
+  const newRowData = { show_id: show_id }
+  await InitializePageTable(newRowData)
+  await loadCurrentShow(show_id);
+});
+
+async function loadCurrentShow(show_id) {
+  const dataUrl = `/tech_director/api/get_cast_sheet/${show_id}`;
+  const rows = await TabulatorActions.getData(dataUrl);
+  const sheetId = rows.sheet_id;
+  if(sheetId){
+    updateGoogleSection.style.display = "block"
+    const sheetLink = "https://docs.google.com/spreadsheets/d/" + sheetId
+    document.getElementById('sheetLink').href = sheetLink
+  } else { //clearing if it was previously set
+    updateGoogleSection.style.display = "none"
+    document.getElementById('sheetLink').href = ""
+  }
+  pageTable.setData(rows.data);
+}
+
+ async function updateGoogleSheet(show_id) {
+  const loader = document.getElementById('ajax-loader');
+  if (loader) {
+    loader.style.display = "block";
+  }
+  const endpoint = "/tech_director/api/update_google_sheet"
+  const payload = {"show_id": show_id}
+  const messageBox = document.getElementById("alert-info");
+    try {
+      const data = await api.post(
+          endpoint,
+          payload
+      );
+      if (loader) {
+        loader.style.display = "none"; 
+      }
+      messageBox.textContent = `Updated: ${data.write_response.updatedRange}`;
+      messageBox.style.display = "block";
+      setTimeout(
+          () => messageBox.style.display = "none",
+          2500,
+      );
+      
+      return data;
+    } catch(error) {
+      if (loader) {
+        loader.style.display = "none"; 
+      }
+      messageBox.textContent = `${error}`;
+      messageBox.style.display = "block";
+      setTimeout(
+          () => messageBox.style.display = "none",
+          5000,
+      ); 
+    }
+  }
+
+document.getElementById("submitUpdate").addEventListener("click", function () {
+    const show_id = sessionStorage.getItem("activeShowId");
+    updateGoogleSheet(show_id)
+  });
+
+
+
+</script>
+
+<script src="{{ url_for('tech_director.static', filename='js/tech_director.js') }}?v={{ version }}"></script>
+
+
+
+{% endblock %}
